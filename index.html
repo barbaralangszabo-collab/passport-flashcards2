@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive English-Hungarian Flashcards</title>
+<style>
+/* --- Global & Layout Styling --- */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f0f4f8; /* Soft light blue background */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 25px;
+  padding: 50px 20px;
+  min-height: 100vh;
+}
+
+/* --- Card Container (The flip magic happens here) --- */
+.card {
+  width: 340px;
+  height: 200px;
+  perspective: 1000px; /* Gives the 3D depth for the flip */
+  cursor: pointer;
+  border-radius: 15px;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.15); /* Soft lift shadow */
+  transition: transform 0.3s ease-out;
+}
+
+.card:hover {
+    transform: translateY(-5px); /* Subtle hover lift */
+}
+
+/* --- Inner Card Element (The rotating part) --- */
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275); /* Springy transition */
+  transform-style: preserve-3d; /* Key for 3D flip */
+}
+
+/* --- Flipped State --- */
+.card.flipped .card-inner {
+  transform: rotateY(180deg);
+}
+
+/* --- Front and Back Faces --- */
+.card-front, .card-back {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  backface-visibility: hidden; /* Hides the back side when front is visible */
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 25px;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+/* --- Front (English) Styling --- */
+.card-front {
+  background: linear-gradient(135deg, #007bff, #0056b3); /* Blue gradient */
+  color: white;
+  font-size: 22px;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+}
+
+/* --- Back (Hungarian & Example) Styling --- */
+.card-back {
+  background: #ffffff;
+  color: #333;
+  border: 4px solid #007bff; /* Blue border to match theme */
+  transform: rotateY(180deg); /* Starts rotated to hide it */
+  font-size: 18px;
+  display: block; /* Use block display for better text flow */
+  text-align: left;
+}
+
+.translation-title {
+    font-size: 14px;
+    font-weight: 400;
+    color: #6c757d;
+    margin-bottom: 5px;
+    display: block;
+}
+
+.example {
+  margin-top: 15px;
+  padding-top: 10px;
+  border-top: 1px dashed #ced4da;
+  font-style: italic;
+  font-size: 14px;
+  color: #555;
+  line-height: 1.4;
+}
+
+.example::before {
+    content: "Example:";
+    font-style: normal;
+    font-weight: 700;
+    margin-right: 5px;
+    color: #007bff;
+}
+</style>
+</head>
+<body>
+
+<script>
+const flashcards = [
+  {eng: "Good morning, Sir. May I see your passport, please?", hun: "Jó reggelt, uram. Megnézhetem az útlevelét?", ex: "Good morning! May I see your ID, please?"},
+  {eng: "Here it is.", hun: "Itt van.", ex: "Here is my homework."},
+  {eng: "What is the purpose of your visit?", hun: "Mi a látogatásának célja?", ex: "What is the purpose of your call?"},
+  {eng: "I’m here for a business trip.", hun: "Üzleti úton vagyok.", ex: "I’m here for a short business trip."},
+  {eng: "How long will you be staying?", hun: "Meddig fog maradni?", ex: "How long will you be staying in London?"},
+  {eng: "Just one week.", hun: "Csak egy hét.", ex: "I’ll be here just one week."},
+  {eng: "Do you have a return ticket?", hun: "Van visszaútjegye?", ex: "Do you have a return ticket to New York?"},
+  {eng: "Yes, here is my booking confirmation.", hun: "Igen, itt van a foglalásom visszaigazolása.", ex: "Yes, here is my hotel booking confirmation."},
+  {eng: "Are you travelling alone?", hun: "Egyedül utazik?", ex: "Are you travelling alone or with someone?"},
+  {eng: "Just me.", hun: "Csak én.", ex: "It’s just me attending the meeting."},
+  {eng: "Where will you be staying?", hun: "Hol fog megszállni?", ex: "Where will you be staying during the conference?"},
+  {eng: "At the Riverside Hotel in the city centre.", hun: "A belvárosi Riverside Hotelben.", ex: "I’ll be staying at the Riverside Hotel."},
+  {eng: "Do you have enough funds to cover your stay?", hun: "Van elég pénze a tartózkodásra?", ex: "Do you have enough funds for the trip?"},
+  {eng: "I’ve got my credit card and some cash.", hun: "Van hitelkártyám és készpénzem.", ex: "I’ve got my credit card and some cash with me."},
+  {eng: "Could I see a recent bank statement, if possible?", hun: "Meg tudná mutatni a legutóbbi bankszámlakivonatát, ha lehetséges?", ex: "Could I see a recent invoice, if possible?"},
+  {eng: "Sure, here it is.", hun: "Természetesen, itt van.", ex: "Sure, here is the document."},
+  {eng: "Have you been to this country before?", hun: "Járt már ebben az országban korábban?", ex: "Have you been to Spain before?"},
+  {eng: "Yes, I was here about three years ago.", hun: "Igen, kb. három éve jártam itt.", ex: "Yes, I visited Paris about three years ago."},
+  {eng: "Do you have any family or contacts here?", hun: "Van itt családja vagy ismerőse?", ex: "Do you have any friends or family in the city?"},
+  {eng: "Just some business colleagues.", hun: "Csak néhány üzleti kolléga.", ex: "Just some business colleagues from work."},
+  {eng: "And you will be working during your stay, correct?", hun: "És dolgozni fog a tartózkodása alatt, igaz?", ex: "You will be working during your stay, correct?"},
+  {eng: "Yes, I have a few meetings lined up.", hun: "Igen, van néhány megbeszélésem.", ex: "Yes, I have a few meetings lined up this week."},
+  {eng: "Everything seems to be in order. Welcome, and enjoy your stay!", hun: "Minden rendben van. Üdvözöljük, és élvezze a tartózkodását!", ex: "Everything seems fine. Welcome, and enjoy your stay!"}
+];
+
+flashcards.forEach(card => {
+  const cardDiv = document.createElement('div');
+  cardDiv.className = 'card';
+  cardDiv.innerHTML = `
+    <div class="card-inner">
+      <div class="card-front">
+        <span class="language-title">English Phrase:</span>
+        ${card.eng}
+      </div>
+      <div class="card-back">
+        <span class="translation-title">Hungarian Translation:</span>
+        ${card.hun}
+        <div class="example">${card.ex}</div>
+      </div>
+    </div>`;
+  // Click handler to toggle the 'flipped' class
+  cardDiv.onclick = () => cardDiv.classList.toggle('flipped');
+  document.body.appendChild(cardDiv);
+});
+</script>
+
+</body>
+</html>
